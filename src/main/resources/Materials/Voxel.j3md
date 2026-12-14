@@ -1,0 +1,18 @@
+MaterialDef Voxel {
+
+    MaterialParameters {
+        Color FogColor
+        Float FogStart : 40
+        Float FogEnd : 90
+    }
+
+    Technique {
+        VertexShader GLSL150 GLSL100 : Shaders/Voxel.vert
+        FragmentShader GLSL150 GLSL100 : Shaders/Voxel.frag
+
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldViewMatrix
+        }
+    }
+}

@@ -38,6 +38,7 @@ public class PlayerController implements ActionListener, AnalogListener {
     private float tangage = 0; // regard haut/bas (en radians)
 
     private boolean avant, arriere, gauche, droite, saut, course;
+    private boolean actif = true; // false pendant la pause
 
     public PlayerController(World monde, Camera cam, InputManager input) {
         this.monde = monde;
@@ -63,14 +64,30 @@ public class PlayerController implements ActionListener, AnalogListener {
         reapparaitre();
     }
 
+    /** Retire les touches du joueur (quand on revient au menu). */
+    public void detacher(InputManager input) {
+        for (String nom : new String[] {"Avant", "Arriere", "Gauche", "Droite", "Saut", "Course",
+                "RegardGauche", "RegardDroite", "RegardHaut", "RegardBas"}) {
+            input.deleteMapping(nom);
+        }
+        input.removeListener(this);
+    }
+
     /** Place le joueur au centre du monde, sur le sol. */
     public void reapparaitre() {
         position.set(0.5f, monde.hauteurSol(0, 0) + 0.01f, 0.5f);
         vitesse.set(0, 0, 0);
     }
 
+    /** Active ou désactive les commandes (pendant la pause, le joueur ne bouge plus). */
+    public void setActif(boolean actif) {
+        this.actif = actif;
+        avant = arriere = gauche = droite = saut = course = false; // on relâche toutes les touches
+    }
+
     @Override
     public void onAction(String nom, boolean appuye, float tpf) {
+        if (!actif) return;
         switch (nom) {
             case "Avant":   avant = appuye;   break;
             case "Arriere": arriere = appuye; break;
@@ -83,6 +100,7 @@ public class PlayerController implements ActionListener, AnalogListener {
 
     @Override
     public void onAnalog(String nom, float valeur, float tpf) {
+        if (!actif) return;
         switch (nom) {
             case "RegardGauche": lacet += valeur * SENSIBILITE;   break;
             case "RegardDroite": lacet -= valeur * SENSIBILITE;   break;
@@ -94,7 +112,7 @@ public class PlayerController implements ActionListener, AnalogListener {
         cam.setRotation(new Quaternion().fromAngles(tangage, lacet, 0));
     }
 
-    /** À appeler à chaque image depuis simpleUpdate. */
+    /** À appeler à chaque image. */
     public void update(float tpf) {
         tpf = Math.min(tpf, 0.05f); // évite les gros sauts si le jeu lag
 
