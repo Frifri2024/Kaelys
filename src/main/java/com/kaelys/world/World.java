@@ -3,11 +3,14 @@ package com.kaelys.world;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 public class World {
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
     private final TerrainGenerator generateur;
+    private final Set<Chunk> aReconstruire = new HashSet<>(); // chunks modifiés à redessiner
 
     public World(long graine) {
         this.generateur = new TerrainGenerator(graine);
@@ -53,5 +56,38 @@ public class World {
             if (getBloc(wx, y, wz).isSolide()) return y + 1;
         }
         return 0;
+    }
+
+    /** Change un bloc du monde, et note les chunks qu'il faudra redessiner. */
+    public void setBloc(int wx, int wy, int wz, BlockType type) {
+        if (wy < 0 || wy >= Chunk.HAUTEUR) return;
+
+        int cx = Math.floorDiv(wx, Chunk.LARGEUR);
+        int cz = Math.floorDiv(wz, Chunk.LARGEUR);
+        Chunk chunk = getChunk(cx, cz);
+        if (chunk == null) return;
+
+        int lx = Math.floorMod(wx, Chunk.LARGEUR);
+        int lz = Math.floorMod(wz, Chunk.LARGEUR);
+        chunk.set(lx, wy, lz, type);
+        aReconstruire.add(chunk);
+
+        // Si le bloc est au bord, le chunk voisin peut avoir une face à montrer ou cacher
+        if (lx == 0)                 marquer(cx - 1, cz);
+        if (lx == Chunk.LARGEUR - 1) marquer(cx + 1, cz);
+        if (lz == 0)                 marquer(cx, cz - 1);
+        if (lz == Chunk.LARGEUR - 1) marquer(cx, cz + 1);
+    }
+
+    private void marquer(int cx, int cz) {
+        Chunk chunk = getChunk(cx, cz);
+        if (chunk != null) aReconstruire.add(chunk);
+    }
+
+    /** Donne les chunks à redessiner, et vide la liste. */
+    public Set<Chunk> prendreChunksAReconstruire() {
+        Set<Chunk> copie = new HashSet<>(aReconstruire);
+        aReconstruire.clear();
+        return copie;
     }
 }
