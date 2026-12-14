@@ -2,13 +2,18 @@ package com.kaelys.player;
 
 import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
 import com.jme3.input.controls.ActionListener;
+import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
+import com.jme3.input.controls.MouseAxisTrigger;
+import com.jme3.math.FastMath;
+import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.kaelys.world.World;
 
-public class PlayerController implements ActionListener {
+public class PlayerController implements ActionListener, AnalogListener {
 
     // Taille du joueur (en blocs)
     private static final float DEMI_LARGEUR = 0.3f;
@@ -21,6 +26,7 @@ public class PlayerController implements ActionListener {
     private static final float GRAVITE = 28f;
     private static final float FORCE_SAUT = 9f;   // assez pour monter sur 1 bloc
     private static final float CHUTE_MAX = 50f;
+    private static final float SENSIBILITE = 1.0f; // sensibilité de la souris
 
     private final World monde;
     private final Camera cam;
@@ -28,6 +34,8 @@ public class PlayerController implements ActionListener {
     private final Vector3f position = new Vector3f(); // position des PIEDS
     private final Vector3f vitesse = new Vector3f();
     private boolean auSol = false;
+    private float lacet = 0;   // regard gauche/droite (en radians)
+    private float tangage = 0; // regard haut/bas (en radians)
 
     private boolean avant, arriere, gauche, droite, saut, course;
 
@@ -43,6 +51,14 @@ public class PlayerController implements ActionListener {
         input.addMapping("Saut", new KeyTrigger(KeyInput.KEY_SPACE));
         input.addMapping("Course", new KeyTrigger(KeyInput.KEY_LSHIFT));
         input.addListener(this, "Avant", "Arriere", "Gauche", "Droite", "Saut", "Course");
+
+        // La souris pour regarder autour
+        input.addMapping("RegardGauche", new MouseAxisTrigger(MouseInput.AXIS_X, true));
+        input.addMapping("RegardDroite", new MouseAxisTrigger(MouseInput.AXIS_X, false));
+        input.addMapping("RegardHaut", new MouseAxisTrigger(MouseInput.AXIS_Y, false));
+        input.addMapping("RegardBas", new MouseAxisTrigger(MouseInput.AXIS_Y, true));
+        input.addListener(this, "RegardGauche", "RegardDroite", "RegardHaut", "RegardBas");
+        input.setCursorVisible(false); // la souris est "capturée" par le jeu
 
         reapparaitre();
     }
@@ -63,6 +79,19 @@ public class PlayerController implements ActionListener {
             case "Saut":    saut = appuye;    break;
             case "Course":  course = appuye;  break;
         }
+    }
+
+    @Override
+    public void onAnalog(String nom, float valeur, float tpf) {
+        switch (nom) {
+            case "RegardGauche": lacet += valeur * SENSIBILITE;   break;
+            case "RegardDroite": lacet -= valeur * SENSIBILITE;   break;
+            case "RegardHaut":   tangage -= valeur * SENSIBILITE; break;
+            case "RegardBas":    tangage += valeur * SENSIBILITE; break;
+        }
+        // On bloque juste avant la verticale, pour ne pas faire un salto avec la tête
+        tangage = FastMath.clamp(tangage, -FastMath.HALF_PI + 0.01f, FastMath.HALF_PI - 0.01f);
+        cam.setRotation(new Quaternion().fromAngles(tangage, lacet, 0));
     }
 
     /** À appeler à chaque image depuis simpleUpdate. */
@@ -153,6 +182,13 @@ public class PlayerController implements ActionListener {
                 for (int z = minZ; z <= maxZ; z++)
                     if (monde.getBloc(x, y, z).isSolide()) return true;
         return false;
+    }
+
+    /** Est-ce que le joueur occupe ce bloc ? (pour ne pas poser un bloc sur soi) */
+    public boolean occupe(int bx, int by, int bz) {
+        return bx >= (int) Math.floor(position.x - DEMI_LARGEUR) && bx <= (int) Math.floor(position.x + DEMI_LARGEUR)
+                && by >= (int) Math.floor(position.y)                && by <= (int) Math.floor(position.y + TAILLE)
+                && bz >= (int) Math.floor(position.z - DEMI_LARGEUR) && bz <= (int) Math.floor(position.z + DEMI_LARGEUR);
     }
 
     public Vector3f getPosition() {
