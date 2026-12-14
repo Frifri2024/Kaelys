@@ -1,19 +1,38 @@
 package com.kaelys.world;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 public class World {
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
+    private final long graine;
     private final TerrainGenerator generateur;
+    private final Map<Position, BlockType> modifications; // blocs cassés ou posés par le joueur
     private final Set<Chunk> aReconstruire = new HashSet<>(); // chunks modifiés à redessiner
 
     public World(long graine) {
+        this(graine, Map.of());
+    }
+
+    /** Un monde avec des modifications déjà faites (chargées depuis une sauvegarde). */
+    public World(long graine, Map<Position, BlockType> modifications) {
+        this.graine = graine;
         this.generateur = new TerrainGenerator(graine);
+        this.modifications = new HashMap<>(modifications);
+    }
+
+    public long getGraine() {
+        return graine;
+    }
+
+    /** Tous les blocs modifiés par le joueur (en lecture seule). */
+    public Map<Position, BlockType> getModifications() {
+        return Collections.unmodifiableMap(modifications);
     }
 
     /** Transforme (cx, cz) en une seule clé pour la Map. */
@@ -36,6 +55,15 @@ public class World {
                 Chunk chunk = new Chunk(cx, cz);
                 generateur.remplir(chunk);
                 chunks.put(cle(cx, cz), chunk);
+            }
+        }
+
+        // On remet les blocs que le joueur avait modifiés par-dessus le terrain généré
+        for (Map.Entry<Position, BlockType> modif : modifications.entrySet()) {
+            Position p = modif.getKey();
+            Chunk chunk = getChunk(Math.floorDiv(p.x(), Chunk.LARGEUR), Math.floorDiv(p.z(), Chunk.LARGEUR));
+            if (chunk != null) {
+                chunk.set(Math.floorMod(p.x(), Chunk.LARGEUR), p.y(), Math.floorMod(p.z(), Chunk.LARGEUR), modif.getValue());
             }
         }
     }
@@ -70,6 +98,7 @@ public class World {
         int lx = Math.floorMod(wx, Chunk.LARGEUR);
         int lz = Math.floorMod(wz, Chunk.LARGEUR);
         chunk.set(lx, wy, lz, type);
+        modifications.put(new Position(wx, wy, wz), type); // on s'en souvient pour la sauvegarde
         aReconstruire.add(chunk);
 
         // Si le bloc est au bord, le chunk voisin peut avoir une face à montrer ou cacher
