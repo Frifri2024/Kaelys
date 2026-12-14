@@ -191,6 +191,23 @@ public class PlayerController implements ActionListener, AnalogListener {
                 && bz >= (int) Math.floor(position.z - DEMI_LARGEUR) && bz <= (int) Math.floor(position.z + DEMI_LARGEUR);
     }
 
+    /** Place le joueur à une position et un regard précis (au chargement d'une partie). */
+    public void placer(float x, float y, float z, float lacet, float tangage) {
+        position.set(x, y, z);
+        vitesse.set(0, 0, 0);
+        this.lacet = lacet;
+        this.tangage = tangage;
+        cam.setRotation(new Quaternion().fromAngles(tangage, lacet, 0));
+    }
+
+    public float getLacet() {
+        return lacet;
+    }
+
+    public float getTangage() {
+        return tangage;
+    }
+
     public Vector3f getPosition() {
         return position;
     }
