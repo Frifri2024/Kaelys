@@ -12,10 +12,11 @@ import com.kaelys.world.World;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.util.Random;
 
 public class Main extends SimpleApplication {
 
-    private static final long GRAINE = 12345L; // change-la pour un autre monde
+    private long graine; // tirée au hasard à chaque lancement
     private static final int RAYON = 4;        // 4 => 9 x 9 chunks
 
     private ChunkRenderer rendu;
@@ -52,7 +53,9 @@ public class Main extends SimpleApplication {
         setDisplayStatView(false); // cache les statistiques de jME (on garde les FPS)
 
         // 1. Le monde et son affichage
-        World monde = new World(GRAINE);
+        graine = new Random().nextLong();
+        System.out.println("Graine du monde : " + graine);
+        World monde = new World(graine);
         monde.generer(RAYON);
         rendu = new ChunkRenderer(monde, rootNode, assetManager);
         rendu.afficherTout();
@@ -75,6 +78,10 @@ public class Main extends SimpleApplication {
         texteBloc = new BitmapText(guiFont);
         texteBloc.setLocalTranslation(10, 60, 0);
         guiNode.attachChild(texteBloc);
+        BitmapText texteGraine = new BitmapText(guiFont);
+        texteGraine.setText("Graine : " + graine);
+        texteGraine.setLocalTranslation(10, cam.getHeight() - 10, 0);
+        guiNode.attachChild(texteGraine);
     }
 
     @Override
