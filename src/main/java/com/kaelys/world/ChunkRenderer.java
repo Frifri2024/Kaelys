@@ -1,6 +1,5 @@
 package com.kaelys.world;
 
-import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
@@ -16,10 +15,9 @@ public class ChunkRenderer {
     private final Material materiau;
     private final Map<Chunk, Geometry> geometries = new HashMap<>();
 
-    public ChunkRenderer(World monde, Node parent, AssetManager assetManager) {
+    public ChunkRenderer(World monde, Node parent, Material materiau) {
         this.monde = monde;
-        materiau = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        materiau.setBoolean("VertexColor", true);
+        this.materiau = materiau;
         parent.attachChild(noeud);
     }
 
@@ -34,6 +32,11 @@ public class ChunkRenderer {
         for (Chunk chunk : monde.prendreChunksAReconstruire()) {
             reconstruire(chunk);
         }
+    }
+
+    /** Retire tout le monde de l'écran (quand on revient au menu). */
+    public void detacher() {
+        noeud.removeFromParent();
     }
 
     private void reconstruire(Chunk chunk) {

@@ -13,11 +13,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 /**
  * Une partie sauvegardée. Sur le disque, c'est un dossier :
@@ -46,6 +51,66 @@ public class Sauvegarde {
     private Sauvegarde(String nom) {
         this.nom = nom;
         this.dossier = DOSSIER_SAUVEGARDES.resolve(nom);
+    }
+
+    /** Le résumé d'une partie, pour l'afficher dans le menu (sans charger tous les blocs). */
+    public record Resume(String nom, long graine, long derniereSauvegarde) {}
+
+    // ---------- Lister / vérifier / supprimer ----------
+
+    /** Toutes les parties sauvegardées, la plus récente en premier. */
+    public static List<Resume> lister() {
+        List<Resume> parties = new ArrayList<>();
+        if (!Files.isDirectory(DOSSIER_SAUVEGARDES)) return parties;
+
+        try (Stream<Path> dossiers = Files.list(DOSSIER_SAUVEGARDES)) {
+            for (Path dossier : dossiers.toList()) {
+                Path fichier = dossier.resolve(FICHIER_INFOS);
+                if (!Files.exists(fichier)) continue;
+                try (InputStream in = Files.newInputStream(fichier)) {
+                    Properties infos = new Properties();
+                    infos.load(in);
+                    parties.add(new Resume(
+                            dossier.getFileName().toString(),
+                            Long.parseLong(infos.getProperty("graine", "0")),
+                            Long.parseLong(infos.getProperty("derniereSauvegarde", "0"))));
+                } catch (IOException | NumberFormatException e) {
+                    System.out.println("Sauvegarde illisible ignorée : " + dossier);
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Impossible de lire les sauvegardes : " + e.getMessage());
+        }
+        parties.sort(Comparator.comparingLong(Resume::derniereSauvegarde).reversed());
+        return parties;
+    }
+
+    /** Vérifie un nom de partie. Renvoie un message d'erreur, ou null si le nom est bon. */
+    public static String verifierNom(String nom) {
+        if (nom == null || nom.isBlank()) return "Donne un nom à ta partie.";
+        if (!nom.equals(nom.strip())) return "Pas d'espace au début ni à la fin du nom.";
+        if (nom.length() > 32) return "Le nom est trop long (32 caractères max).";
+        if (nom.matches(".*[\\\\/:*?\"<>|].*") || nom.endsWith(".")) {
+            return "Ces caractères sont interdits : \\ / : * ? \" < > |";
+        }
+        try {
+            if (existe(nom)) return "Une partie porte déjà ce nom.";
+        } catch (InvalidPathException e) {
+            return "Ce nom contient des caractères non autorisés.";
+        }
+        return null;
+    }
+
+    /** Supprime une partie et tous ses fichiers. */
+    public static void supprimer(String nom) throws IOException {
+        Path dossier = DOSSIER_SAUVEGARDES.resolve(nom);
+        if (!Files.exists(dossier)) return;
+        try (Stream<Path> fichiers = Files.walk(dossier)) {
+            // On supprime du plus profond au moins profond : les fichiers, puis le dossier
+            for (Path p : fichiers.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(p);
+            }
+        }
     }
 
     // ---------- Créer / charger ----------
