@@ -3,16 +3,20 @@ package com.kaelys;
 import com.jme3.app.SimpleApplication;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
 import com.jme3.system.AppSettings;
+import com.kaelys.world.Chunk;
+import com.kaelys.world.ChunkMesher;
+import com.kaelys.world.World;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 
 public class Main extends SimpleApplication {
 
-    private Geometry cube;
+    private static final long GRAINE = 12345L; // change-la pour un autre monde
+    private static final int RAYON = 4;        // 4 => 9 x 9 chunks
 
     public static void main(String[] args) throws Exception {
         AppSettings settings = new AppSettings(true);
@@ -35,17 +39,27 @@ public class Main extends SimpleApplication {
     @Override
     public void simpleInitApp() {
         viewPort.setBackgroundColor(new ColorRGBA(0.45f, 0.65f, 0.95f, 1f)); // ciel bleu
-        flyCam.setMoveSpeed(10f);
+        flyCam.setMoveSpeed(30f);
 
-        cube = new Geometry("Cube", new Box(1, 1, 1));
+        // 1. Génération du monde
+        World monde = new World(GRAINE);
+        monde.generer(RAYON);
+
+        // 2. Un seul matériau partagé par tous les chunks
         Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        mat.setColor("Color", new ColorRGBA(0.38f, 0.83f, 0.35f, 1f)); // vert herbe
-        cube.setMaterial(mat);
-        rootNode.attachChild(cube);
-    }
+        mat.setBoolean("VertexColor", true);
 
-    @Override
-    public void simpleUpdate(float tpf) {
-        cube.rotate(0, tpf, 0);
+        // 3. Un objet 3D par chunk, placé à sa position dans le monde
+        for (Chunk chunk : monde.getChunks()) {
+            Geometry geo = new Geometry("Chunk " + chunk.getCx() + "," + chunk.getCz(),
+                    ChunkMesher.construire(monde, chunk));
+            geo.setMaterial(mat);
+            geo.setLocalTranslation(chunk.getCx() * Chunk.LARGEUR, 0, chunk.getCz() * Chunk.LARGEUR);
+            rootNode.attachChild(geo);
+        }
+
+        // Caméra en hauteur, qui regarde le centre du monde
+        cam.setLocation(new Vector3f(0, 70, -90));
+        cam.lookAt(new Vector3f(0, 25, 0), Vector3f.UNIT_Y);
     }
 }
