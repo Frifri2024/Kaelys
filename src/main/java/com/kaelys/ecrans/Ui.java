@@ -7,6 +7,8 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
 import com.jme3.ui.Picture;
+import com.jme3.audio.AudioData;
+import com.jme3.audio.AudioNode;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.HAlignment;
@@ -39,6 +41,7 @@ public final class Ui {
     private static AssetManager assets;
     private static BitmapFont policeTexte;
     private static BitmapFont policeTitre;
+    private static AudioNode sonClic;
 
     private Ui() {
     }
@@ -48,6 +51,10 @@ public final class Ui {
         policeTexte = police("Fonts/kaelys-texte.fnt");
         policeTitre = police("Fonts/kaelys-titre.fnt");
 
+        // Le petit bruit des boutons
+        sonClic = new AudioNode(assets, "Sons/clic.wav", AudioData.DataType.Buffer);
+        sonClic.setPositional(false); // même volume partout, ce n'est pas un son "dans le monde"
+        sonClic.setVolume(0.6f);
         Styles styles = GuiGlobals.getInstance().getStyles();
 
         Attributes tout = styles.getSelector(STYLE);
@@ -122,6 +129,11 @@ public final class Ui {
         return image;
     }
 
+    /** Joue le petit bruit de clic (plusieurs peuvent se superposer). */
+    public static void jouerClic() {
+        sonClic.playInstance();
+    }
+
     // ---------- Composants ----------
 
     public static Label titre(String texte) {
@@ -167,7 +179,10 @@ public final class Ui {
             b.setColor(CREME);
         });
         bouton.addClickCommands(b -> {
-            if (b.isEnabled()) action.run();
+            if (b.isEnabled()) {
+                jouerClic();
+                action.run();
+            }
         });
         return bouton;
     }

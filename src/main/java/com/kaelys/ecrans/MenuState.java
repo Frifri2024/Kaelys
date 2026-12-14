@@ -207,6 +207,7 @@ public class MenuState extends BaseAppState implements ActionListener {
             protected void click(MouseButtonEvent event, Spatial target, Spatial capture) {
                 boolean doubleClic = monde.nom().equals(mondeSelectionne) && temps - tempsDernierClic < 0.4f;
                 tempsDernierClic = temps;
+                Ui.jouerClic();
                 if (doubleClic) {
                     lancer(monde.nom());
                 } else {
