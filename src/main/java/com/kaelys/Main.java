@@ -1,11 +1,12 @@
 package com.kaelys;
 
 import com.jme3.app.SimpleApplication;
+import com.jme3.input.CameraInput;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
 import com.jme3.system.AppSettings;
+import com.kaelys.player.PlayerController;
 import com.kaelys.world.Chunk;
 import com.kaelys.world.ChunkMesher;
 import com.kaelys.world.World;
@@ -17,6 +18,8 @@ public class Main extends SimpleApplication {
 
     private static final long GRAINE = 12345L; // change-la pour un autre monde
     private static final int RAYON = 4;        // 4 => 9 x 9 chunks
+
+    private PlayerController joueur;
 
     public static void main(String[] args) throws Exception {
         AppSettings settings = new AppSettings(true);
@@ -39,7 +42,6 @@ public class Main extends SimpleApplication {
     @Override
     public void simpleInitApp() {
         viewPort.setBackgroundColor(new ColorRGBA(0.45f, 0.65f, 0.95f, 1f)); // ciel bleu
-        flyCam.setMoveSpeed(30f);
 
         // 1. Génération du monde
         World monde = new World(GRAINE);
@@ -58,8 +60,24 @@ public class Main extends SimpleApplication {
             rootNode.attachChild(geo);
         }
 
-        // Caméra en hauteur, qui regarde le centre du monde
-        cam.setLocation(new Vector3f(0, 70, -90));
-        cam.lookAt(new Vector3f(0, 25, 0), Vector3f.UNIT_Y);
+        // 4. La flyCam ne sert plus qu'à tourner la tête avec la souris :
+        //    on supprime ses touches de déplacement (c'est le joueur qui bouge maintenant)
+        for (String touche : new String[] {
+                CameraInput.FLYCAM_FORWARD, CameraInput.FLYCAM_BACKWARD,
+                CameraInput.FLYCAM_STRAFELEFT, CameraInput.FLYCAM_STRAFERIGHT,
+                CameraInput.FLYCAM_RISE, CameraInput.FLYCAM_LOWER,
+                CameraInput.FLYCAM_ZOOMIN, CameraInput.FLYCAM_ZOOMOUT }) {
+            inputManager.deleteMapping(touche);
+        }
+        // Champ de vision 70°, et on ne coupe pas les blocs très proches des yeux
+        cam.setFrustumPerspective(70f, (float) cam.getWidth() / cam.getHeight(), 0.05f, 1000f);
+
+        // 5. Le joueur
+        joueur = new PlayerController(monde, cam, inputManager);
+    }
+
+    @Override
+    public void simpleUpdate(float tpf) {
+        joueur.update(tpf);
     }
 }

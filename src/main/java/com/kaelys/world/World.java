@@ -46,4 +46,12 @@ public class World {
         if (chunk == null) return BlockType.AIR;
         return chunk.get(Math.floorMod(wx, Chunk.LARGEUR), wy, Math.floorMod(wz, Chunk.LARGEUR));
     }
+
+    /** Hauteur où on peut poser les pieds (au-dessus du bloc solide le plus haut). */
+    public int hauteurSol(int wx, int wz) {
+        for (int y = Chunk.HAUTEUR - 1; y >= 0; y--) {
+            if (getBloc(wx, y, wz).isSolide()) return y + 1;
+        }
+        return 0;
+    }
 }
