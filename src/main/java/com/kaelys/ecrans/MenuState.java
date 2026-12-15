@@ -18,6 +18,7 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.ui.Picture;
 import com.kaelys.save.Sauvegarde;
+import com.kaelys.discord.Discord;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
@@ -98,6 +99,7 @@ public class MenuState extends BaseAppState implements ActionListener {
         input.addListener(this, "MenuRetour", "MenuMoletteBas", "MenuMoletteHaut");
 
         afficherAccueil();
+        Discord.afficher("Dans le menu", null);
     }
 
     // =====================================================================
