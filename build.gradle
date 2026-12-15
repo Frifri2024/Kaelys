@@ -27,3 +27,28 @@ dependencies {
 application {
     mainClass = 'com.kaelys.Main'
 }
+
+// ---------- Créer Kaelys.exe ----------
+// Gradle > Tasks > distribution > creerExe  ->  build/exe/Kaelys/Kaelys.exe
+tasks.register('creerExe', Exec) {
+    group = 'distribution'
+    description = 'Crée le dossier build/exe/Kaelys avec Kaelys.exe dedans'
+    dependsOn 'installDist'
+
+    def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }.get().metadata.installationPath.asFile
+    def windows = System.getProperty('os.name').toLowerCase().contains('windows')
+    def jpackage = new File(jdk, windows ? 'bin/jpackage.exe' : 'bin/jpackage')
+    def sortie = layout.buildDirectory.dir('exe').get().asFile
+
+    doFirst { delete sortie }
+    commandLine jpackage.path,
+            '--type', 'app-image',
+            '--name', 'Kaelys',
+            '--app-version', version,
+            '--vendor', 'Kaelys',
+            '--input', layout.buildDirectory.dir("install/${project.name}/lib").get().asFile.path,
+            '--main-jar', tasks.jar.archiveFileName.get(),
+            '--main-class', 'com.kaelys.Main',
+            '--icon', file(windows ? 'packaging/kaelys.ico' : 'packaging/kaelys.png').path,
+            '--dest', sortie.path
+}
