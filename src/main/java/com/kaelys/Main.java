@@ -6,6 +6,7 @@ import com.jme3.system.AppSettings;
 import com.kaelys.ecrans.MenuState;
 import com.kaelys.ecrans.PanoramaState;
 import com.kaelys.ecrans.Ui;
+import com.kaelys.discord.Discord;
 import com.simsilica.lemur.GuiGlobals;
 
 import javax.imageio.ImageIO;
@@ -54,5 +55,16 @@ public class Main extends SimpleApplication {
         // Le menu, avec le paysage animé derrière
         stateManager.attach(new PanoramaState());
         stateManager.attach(new MenuState());
+    }
+
+    @Override
+    public void simpleUpdate(float tpf) {
+        Discord.update(tpf); // réessaie de se connecter si Discord s'ouvre pendant qu'on joue
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();      // ferme les écrans (et sauvegarde la partie en cours)
+        Discord.fermer();     // Discord retire "Joue à Kaelys"
     }
 }

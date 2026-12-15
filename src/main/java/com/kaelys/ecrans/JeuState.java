@@ -25,6 +25,7 @@ import com.kaelys.rendu.Nuages;
 import com.kaelys.save.Sauvegarde;
 import com.kaelys.world.ChunkRenderer;
 import com.kaelys.world.World;
+import com.kaelys.discord.Discord;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
@@ -114,6 +115,8 @@ public class JeuState extends BaseAppState implements ActionListener {
         // 4. On arrive depuis le noir
         fondu = new Fondu(app.getAssetManager(), app.getGuiNode(), largeur, hauteur, 1f);
         fondu.vers(0f, 0.8f, null);
+
+        Discord.afficher("Explore « " + sauvegarde.getNom() + " »", "Monde solo");
     }
 
     // ---------- Menu pause ----------
