@@ -17,6 +17,7 @@ import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
 import com.jme3.ui.Picture;
 import com.kaelys.player.BlockInteraction;
+import com.kaelys.player.MainJoueur;
 import com.kaelys.player.PlayerController;
 import com.kaelys.rendu.Ciel;
 import com.kaelys.rendu.MateriauVoxel;
@@ -50,6 +51,7 @@ public class JeuState extends BaseAppState implements ActionListener {
     private Ciel ciel;
     private Nuages nuages;
     private PlayerController joueur;
+    private MainJoueur main;
     private BlockInteraction interaction;
     private BarreBlocs barre;
     private Fondu fondu;
@@ -94,7 +96,7 @@ public class JeuState extends BaseAppState implements ActionListener {
                     sauvegarde.getLacet(), sauvegarde.getTangage());
         }
         interaction = new BlockInteraction(monde, joueur, cam, input, app.getAssetManager(), scene);
-
+        main = new MainJoueur(app.getAssetManager(), app.getRenderManager(), cam, interaction.getBlocSelectionne());
         input.addMapping("Pause", new KeyTrigger(KeyInput.KEY_ESCAPE));
         input.addListener(this, "Pause");
 
@@ -180,7 +182,11 @@ public class JeuState extends BaseAppState implements ActionListener {
         if (enPause) return; // le monde reste figé pendant la pause
 
         joueur.update(tpf);
-        interaction.update();
+        if (interaction.prendreGestePose()) main.geste();
+        main.update(tpf, interaction.getBlocSelectionne(), interaction.isEnTrainDeFrapper(),
+                joueur.getPosition(), joueur.isAuSol());
+        interaction.update(tpf, main.getPositionMonde());
+        if (interaction.prendreAbsorbes() > 0) main.absorber();
         rendu.mettreAJour();
         barre.update(tpf, interaction.getSelection(), interaction.getBlocSelectionne());
 
@@ -211,7 +217,7 @@ public class JeuState extends BaseAppState implements ActionListener {
     protected void cleanup(Application application) {
         sauvegarder();
         interaction.detacher(input);
-        joueur.detacher(input);
+        main.detacher();
         input.deleteMapping("Pause");
         input.removeListener(this);
         scene.removeFromParent();
